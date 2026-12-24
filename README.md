@@ -542,6 +542,14 @@ You can also add any broker for yourself:
 python fuck_data_brokers.py add "Some Broker" privacy@somebroker.example
 ```
 
+**Has the list got a broker wrong?** A registry entry can point to an inbox that no longer takes requests, or to a privacy policy instead of the request form. Correct it for yourself. Reading the list again will not undo it:
+
+```
+python fuck_data_brokers.py fix "Some Broker" --email privacy@somebroker.example --page https://somebroker.example/privacy-request
+```
+
+Use only an address or page published on the broker's own site, or one the broker gave you in a reply. A letter not yet sent is readdressed. A letter sent to the old address with no answer yet goes again to the new one. `fix "Some Broker" --undo` drops your correction, and the list's own value comes back the next time the list is read.
+
 ## Contributing
 
 Two kinds of help are worth the most:
