@@ -1603,6 +1603,61 @@ class ReplyTests(FdbCase):
             replies.classify(text)
             self.assertLess(time.time() - began, 20, text[:40])
 
+    def test_a_turkish_reply_that_deleted_or_found_nothing_is_read(self):
+        for text in ('Kişisel verileriniz sistemlerimizden silinmiştir.',
+                     'Sayın Ayşe Yılmaz, talebiniz doğrultusunda tüm kişisel verileriniz sistemlerimizden kalıcı olarak silinmiştir. Bilgilerinizi rica ederiz.',
+                     'Başvurunuz tarafımıza ulaşmıştır. Tarafınıza ait kişisel veriler 12.12.2026 tarihinde şirketimiz tarafından silinmiş ve yok edilmiştir. Saygılarımızla',
+                     'Merhaba, verilerinizi veri tabanımızdan sildik.',
+                     'İyi günler, kişisel verileriniz silinmiştir.',
+                     'Sayın Hüseyin Korkmaz, kişisel verileriniz silinmiştir.'):
+            self.assertEqual(replies.classify(text), 'done', text)
+        for text in ('Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır.',
+                     'Başvurunuz üzerine yapılan inceleme sonucunda, şirketimiz nezdinde size ait herhangi bir kişisel veri bulunmadığı tespit edilmiştir. Bilgilerinize sunarız.',
+                     'Kişisel verilerinize sistemlerimizde rastlanmamıştır.',
+                     'Sistemlerimizde size ait bir kayıt bulunamadı.',
+                     'Hakkınızda işlenen herhangi bir kişisel veri tespit edilememiştir.'):
+            self.assertEqual(replies.classify(text), 'no_record', text)
+        # Not deleted, not yet, only a part, something kept, a demand, a refusal, or a sentence about the letter settles nothing,
+        # in capitals or without the Turkish letters too.
+        for text in ('Kişisel verileriniz silinmemiştir.',
+                     'Kişisel verileriniz 30 gün içinde silinecektir.',
+                     'Kişisel verileriniz silinmiş midir?',
+                     'Kişisel verilerinizin silinmesi mümkün değildir.',
+                     'Kişisel verilerinizin bir kısmı silinmiştir.',
+                     'Kişisel verileriniz silinmiştir. Fatura kayıtlarınız yasal süre boyunca tutulmaktadır.',
+                     'Kişisel verileriniz silinmiştir. Fatura bilgileriniz sistemimizde bulunmaktadır.',
+                     'Kişisel verileriniz silinmiştir. Yedekler altı ay içinde silinecektir.',
+                     'Kişisel verileriniz silinmiştir. Finansal kayıtlarınızı silemiyoruz.',
+                     'Kişisel verileriniz pazarlama listemizden silinmiştir.',
+                     'Pazarlama verileriniz silinmiştir.',
+                     'Kişisel verileriniz silinmiştir. Ancak fatura bilgileriniz yasal süre boyunca tutulacaktır.',
+                     'Kişisel verileriniz sistemlerimizden silinmiştir. Fatura kayıtlarınız 10 yıl saklanacaktır.',
+                     'Kimliğinizi doğrulamanız gerekmektedir. Kişisel verileriniz silinmiştir.',
+                     'Talebiniz reddedilmiştir. Kişisel verileriniz silinemez.',
+                     'Talebiniz reddedilmiştir. Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. Lütfen telefon numaranızı iletiniz.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. Telefon numaranızı paylaşır mısınız?',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. Kimlik fotokopinizi göndermenizi rica ederiz.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. İncelememiz devam etmektedir.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. İletmeniz gereken bilgi: telefon numaranız.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunamamıştır. İnceliyoruz.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır. Kimliğiniz doğrulanamamıştır.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır. Doğum tarihinizi yazınız.',
+                     'Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır. TELEFON NUMARANIZI İLETİNİZ.',
+                     'Size ait veri bulunmuyor. Lutfen telefonunuzu gonderin.',
+                     'Başvurunuz bulunamamıştır. Kaydınız bulunmamaktadır.',
+                     'Henüz tarafınıza ait herhangi bir kişisel veri bulunamamıştır.',
+                     'Size ait bir başvuru kaydı bulunmamaktadır.',
+                     'Size ait hatalı veri bulunmamaktadır.',
+                     'Pazarlama sistemimizde size ait kişisel veri bulunmamaktadır.',
+                     'Sistemlerimizde kişisel verileriniz bulunmaktadır.',
+                     'Herhangi bir kayıt bulunmamaktadır.'):
+            self.assertNotIn(replies.classify(text), ('done', 'no_record'), text)
+        for text in ('kişisel verileriniz ' * 3000, 'size ait veri bulunma ' * 3000, 'sayın veri ' * 5000, 'kayıt. ' * 8000, 'veri tamamla' * 3000, 'veri başvuru ' * 3000):
+            began = time.time()
+            replies.classify(text)
+            self.assertLess(time.time() - began, 20, text[:40])
+
     def test_a_pointer_to_the_privacy_notice_is_not_their_form(self):
         pointer = 'For additional information about our privacy practices and your privacy rights, please visit our privacy notice: https://x.com/privacy/'
         self.assertEqual(replies.classify('Based on the information you provided, we were unable to accurately locate a matching record in our databases. ' + pointer), 'no_record')

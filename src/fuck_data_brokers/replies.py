@@ -110,6 +110,45 @@ NOTHING_IN_GERMAN = (
     r'(?:(?:aktiven?|personenbezogenen?|persönlichen?|passenden?|entsprechenden?|übereinstimmenden?),? |auf (?:die|ihre) (?:[uo]\. ?g\. |(?:oben |unten )?genannte )?person (?:eindeutig )?(?:zuordenbaren|bezogenen) ){0,3}'
     r'(?:datens(?:atz|ätze)|daten|eintr(?:ag|äge)|informationen) (?:' + GERMAN_YOU + '|' + GERMAN_WHERE + r'){0,2}'
     r'(?:feststellen|finden|ermitteln|festgestellt|gefunden|ermittelt|gespeichert)(?= *(?:[.!;]|$))')
+# The letter for Türkiye goes out in Turkish (KVKK), so the answer often is Turkish too: "Kişisel verileriniz sistemlerimizden
+# silinmiştir" (deleted), "Tarafınıza ait herhangi bir kişisel veri bulunmamaktadır" (nothing held). As with German, no other
+# rule catches a demand beside it, so the whole reply is passed over, and stays unclear, when anything in TURKISH_OPEN is in it:
+# a question, an instruction, an ID or a document, a request that was not found, a condition, "ancak" (however), something kept or only a part, or another verb
+# that is negated ("doğrulanamamıştır"), still going on ("tutulmaktadır") or yet to come ("silinecektir").
+# Each sentence is spelled out word by word and its verb ends it: "silinmemiştir" (was not deleted), "silinecektir" (will be)
+# and "pazarlama listemizden silinmiştir" (from a marketing list) close nothing. lower() turns "İ" into "i" and a dot (\u0307).
+# TURKISH_LOOSE lets TURKISH_OPEN also see words in capitals or typed without Turkish letters ("GÖNDERİNİZ", "lutfen").
+TURKISH_LOOSE = str.maketrans({'ı': '(?:ı|i\u0307?)', 'i': '(?:ı|i\u0307?)', 'ü': '(?:ü|u\u0308?)', 'ö': '(?:ö|o\u0308?)', 'ş': '(?:ş|s\u0327?)',
+                               'ç': '(?:ç|c\u0327?)', 'ğ': '(?:ğ|g\u0306?)', 'â': '(?:â|a\u0302?)'})
+TURKISH_OPEN = (
+    r'lütfen|gerek(?:ir|li|en)|zorunlu|ihtiya|eksik|kimli(?:k|ğ)|belge|evrak|fotokopi|imza|noter|vekalet|doğum|numaran|telefonun|adresin|bağlantı|link(?!edin)|tıkla|teyit'
+    r'|form(?:u|unu|una|umuz\w*|lar\w*)?\b|(?:ilet|gönder|paylaş|doldur|sun|tamamla|doğrula|onayla|bildir|ulaştır|belirt|yaz|kullan)(?:me|ma|(?:ı|i|u|ü)n)'
+    r'|edin(?:iz)?\b|(?!(?:sayın|hüseyin)\b)\w+y(?:ı|i|u|ü)n(?:(?:ı|i|u|ü)z)?\b|doğrula|başvurma|başvurabilir|başvuru (?:no|numara|kayd)|(?:başvuru|taleb)\w*(?: (?!veri|kay)\w+){0,4} (?:bulun|rastlan)|referans'
+    r'|(?:halinde|durumunda|takdirde|şartıyla|koşuluyla|olmadan)\b|(?:ancak|fakat|ama|lakin|sadece|hariç|halen|hâlâ|var|vardır)\b|yalnız|dışında|haricinde|istisna'
+    r'|rağmen|karşın|bununla (?:birlikte|beraber)|kısm(?:ı|en)|bazı|diğer|henüz|pazarlama|reklam|bülten|ticari|devam e(?:d|t)|sakla|muhafaza|arşiv|yönlendir|mevcuttur|redd|olumsuz'
+    r'|(?!bulunmama)\w+(?:makta|mekte)|(?!bulunmuyor)\w+(?:ı|i|u|ü)yor|\w+(?:acak|ecek|acağ|eceğ)|(?:\w+(?:amaz|emez|mayız|meyiz)|(?:ol|edil|yapıl|silin)(?:maz|mez))\b'
+    r'|(?!bulun|rastlan|edil)\w+(?:ma|me)(?:mış|miş|dı|di)').translate(TURKISH_LOOSE)
+TURKISH_START = (
+    r'^(?=.*\b(?:veri|kay[ıd]))(?!.*\?)'
+    r'(?!.*\b(?:(?<!bilgilerinizi )(?<!bilgilerinize )(?<!bilginizi )(?<!bilginize )ri\u0307?ca ed|(?<!tespit )edil(?:e)?me(?:mi|di)|(?<!mevcut )de[ğg]i\u0307?l|' + TURKISH_OPEN + r'))'
+    r'(?:.*?(?:[.!?;:]|\b(?:sayın|merhaba|i\u0307?yi günler)\b[^.!?;:,]{0,60},) )??'
+    r'(?:(?:başvurunuz|talebiniz) (?:üzerine|kapsamında|doğrultusunda|uyarınca|gereğince),? )?'
+    r'(?:(?:yapılan|yaptığımız) (?:inceleme|araştırma|kontrol|sorgulama)(?:ler|lar)? (?:sonucunda|neticesinde),? )?')
+TURKISH_YOURS = r'(?:(?:tarafınıza|size|şahsınıza) ait|hakkınızda|sizinle ilgili)'
+TURKISH_US = r'(?:şirketimiz|firmamız|kurumumuz)'
+TURKISH_IN = (r'(?:(?:' + TURKISH_US + r' )?(?:sistem(?:ler)?imizde|sistemlerinde|kayıtlarımızda|kayıtlarında|veri ?taban(?:ımızda|ında|larımızda))'
+              r'|' + TURKISH_US + r' (?:nezdinde|bünyesinde|tarafından)|nezdimizde|bünyemizde|tarafımızca)')
+NOTHING_IN_TURKISH = (
+    TURKISH_START + r'(?=[^.!?;]*\b(?:' + TURKISH_YOURS + r'\b|veri(?:leri)?niz|kaydınız))'
+    r'(?:(?:' + TURKISH_YOURS + '|' + TURKISH_IN + r'|herhangi bir|hiçbir|bir|kayıtlı|işlenen|tutulan) ){0,6}'
+    r'(?:(?:(?:kişisel )?veri(?:niz|leriniz| kaydı)?|kayıt|kaydınız) (?:' + TURKISH_IN + r' )?'
+    r'(?:bulunma(?:maktadır|mıştır|dı|dığı tespit edilmiştir)|bulunmuyor|bulunama(?:mıştır|dı)|tespit edil(?:e)?me(?:miştir|di)|mevcut değil(?:dir)?|yoktur)'
+    r'|(?:(?:kişisel )?veri(?:ye|nize|lerinize| kaydına)|kayda|kaydınıza) (?:' + TURKISH_IN + r' )?rastlan(?:ıl)?ma(?:mıştır|dı))(?= *(?:[.!;]|$))')
+TURKISH_FROM = (r'(?:(?:(?:' + TURKISH_US + r' )?(?:sistem(?:ler)?imizden|sistemlerinden|kayıtlarımızdan|kayıtlarından|veri ?taban(?:ımızdan|ından|larımızdan))'
+                r'|' + TURKISH_US + r' tarafından|tarafımızca|kalıcı olarak|tamamen|\d{1,2}[./]\d{1,2}[./]\d{4} tarihinde) ){0,4}')
+DELETED_IN_TURKISH = (
+    TURKISH_START + r'(?:(?:tüm |bütün )?(?:kişisel )?veri(?:leri)?niz|(?:tarafınıza|size|şahsınıza) ait (?:tüm |bütün )?(?:kişisel )?veriler)'
+    r'(?: ' + TURKISH_FROM + r'(?:silindi|(?:silinmiş ve )?(?:silinmiştir|yok edilmiştir|imha edilmiştir))|i ' + TURKISH_FROM + r'sildik)(?= *(?:[.!;]|$))')
 REPLY_RULES = [
     ('bounced', r'\b(?:undeliverable|delivery (?:status notification|has failed|failed|incomplete)|could ?n[o\']t be delivered|undelivered mail returned|failed permanently|host or domain name not found|address (?:not found|couldn\'?t be found)|mailbox (?:unavailable|not found|is full)|user unknown|no such (?:user|recipient|address)|recipient address rejected|mailer-daemon)\b'),
     # A deletion they state. "Processed" and "completed" say less and are read further down, after the demands.
@@ -148,6 +187,8 @@ REPLY_RULES = [
     ('no_record', r'\bwe (?:were|are|have been) unable to (?:accurately|positively|successfully) (?:locate|find) (?:a|any) matching (?:personal )?(?:records?|data|information)'
                   r'(?: (?:in|on|within) (?:our|its|their) (?:systems?|records|databases?|files))?(?= *(?:[.!?;]|$))'),
     ('no_record', NOTHING_IN_GERMAN),
+    ('done', DELETED_IN_TURKISH),
+    ('no_record', NOTHING_IN_TURKISH),
     ('done', r'\b(?:this|your request) (?:was|has been) actioned(?: on \d[\d/.-]*)?(?= *(?:[.!?;]|$))'),
     # Nothing held is about you, not about your request: "no record of the consumer request you sent", "no information
     # about your request yet" and "did not identify any records yet" leave the request open.
